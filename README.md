@@ -60,11 +60,21 @@ Git. Do not put API keys in source files or commit them.
 Run the backend locally with:
 
 ```sh
-uv run uvicorn backend.app.main:app --reload
+uv run --env-file .env uvicorn backend.app.main:app --reload
 ```
 
-The current backend only exposes a health route; Gemini voice streaming is not
-implemented yet. Frontend dependencies are declared in `frontend/package.json`
+The backend exposes `/health` and a `/ws/voice` WebSocket that echoes binary
+16 kHz PCM16 audio frames (the browser audio path, before Gemini is connected).
+
+Try the Gemini Live API from the command line; it saves the spoken reply as a
+WAV file:
+
+```sh
+uv run --env-file .env python -m scripts.gemini_live_demo "Say hello"
+```
+
+The Live model defaults to `gemini-live-1`; override it with
+`GEMINI_LIVE_MODEL` in `.env`. The Live API is served under `v1alpha` only. Frontend dependencies are declared in `frontend/package.json`
 and have not been installed.
 
 ## Development checks
