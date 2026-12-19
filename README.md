@@ -74,8 +74,18 @@ uv run --env-file .env python -m scripts.gemini_live_demo "Say hello"
 ```
 
 The Live model defaults to `gemini-live-1`; override it with
-`GEMINI_LIVE_MODEL` in `.env`. The Live API is served under `v1alpha` only. Frontend dependencies are declared in `frontend/package.json`
-and have not been installed.
+`GEMINI_LIVE_MODEL` in `.env`. The Live API is served under `v1alpha` only. Run the frontend (React + Vite) in a second terminal, with the backend running:
+
+```sh
+cd frontend
+npm install
+npm run dev      # http://localhost:5173 — proxies /ws and /health to :8000
+npm test         # audio unit tests (Node's built-in test runner)
+```
+
+Step 4 is an echo test: press **Start conversation** and you should hear
+yourself back. Use headphones, and Chrome or Edge (Firefox can't capture at
+16 kHz without manual resampling).
 
 ## Development checks
 
