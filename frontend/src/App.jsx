@@ -1,14 +1,12 @@
 import { useEffect, useState } from "react";
 
-import { useVoiceSession } from "./audio/useVoiceSession.js";
+import { AGENT_STATE_LABELS, SPECIALIST_LABELS } from "./call/transcript.js";
+import { useSupportCall } from "./call/useSupportCall.js";
 
-const MAX_PARTICIPANTS = 4;
-
-// Session states, driven by the mic + WebSocket lifecycle in useVoiceSession.
 const STATUS_LABELS = {
-  idle: "Not started",
+  idle: "Not in a call",
   connecting: "Connecting…",
-  live: "Live",
+  live: "In call",
   error: "Error",
 };
 
@@ -31,15 +29,14 @@ function useBackendHealth() {
 
 export default function App() {
   const health = useBackendHealth();
-  const { status, error, stats, transcript, start, stop } = useVoiceSession();
-
-  const isLive = status === "live" || status === "connecting";
+  const { status, error, agentState, route, segments, start, stop } = useSupportCall();
+  const inCall = status === "live" || status === "connecting";
 
   return (
     <main className="page">
       <header className="header">
         <h1>Chime</h1>
-        <p className="tagline">A voice agent for small-group conversations.</p>
+        <p className="tagline">Voice support for Chime Electronics.</p>
       </header>
 
       <section className="card">
@@ -51,11 +48,11 @@ export default function App() {
         </div>
 
         <div className="actions">
-          <button className="btn btn-primary" onClick={start} disabled={isLive}>
-            Start conversation
+          <button className="btn btn-primary" onClick={start} disabled={inCall}>
+            Call support
           </button>
-          <button className="btn" onClick={stop} disabled={!isLive}>
-            Stop
+          <button className="btn" onClick={stop} disabled={!inCall}>
+            Hang up
           </button>
         </div>
 
@@ -65,60 +62,37 @@ export default function App() {
           </p>
         )}
 
-        <div className="meter" aria-label="Microphone level">
-          <div
-            className="meter-fill"
-            style={{ width: `${Math.min(100, Math.round(stats.level * 400))}%` }}
-          />
-        </div>
-
         <dl className="stats">
           <div>
-            <dt>Sent</dt>
-            <dd>{stats.framesSent}</dd>
+            <dt>Agent</dt>
+            <dd>{status === "live" ? AGENT_STATE_LABELS[agentState] || "Joining…" : "—"}</dd>
           </div>
           <div>
-            <dt>Agent audio</dt>
-            <dd>{stats.framesReceived}</dd>
-          </div>
-          <div>
-            <dt>Dropped</dt>
-            <dd>{stats.framesDropped}</dd>
+            <dt>Specialist</dt>
+            <dd>{route ? SPECIALIST_LABELS[route] || route : "—"}</dd>
           </div>
         </dl>
 
         <p className="hint">
-          Say hello and Chime will answer. You can talk over it to interrupt. Use
-          headphones, so it doesn’t hear itself.
+          Try: “Where is my order? It’s A1001, maya@example.com”, or “My smart
+          speaker won’t connect to Wi-Fi”. Use headphones.
         </p>
       </section>
 
       <section className="card">
         <h2>Live captions</h2>
-        {transcript.length === 0 ? (
-          <p className="hint">Captions appear here once the conversation starts.</p>
+        {segments.length === 0 ? (
+          <p className="hint">Captions appear here once the call starts.</p>
         ) : (
           <ol className="transcript">
-            {transcript.map((line, i) => (
-              <li key={i} className={`line line-${line.role}`}>
+            {segments.map((line) => (
+              <li key={line.id} className={`line line-${line.role}`}>
                 <span className="speaker">{line.role === "agent" ? "Chime" : "You"}</span>
                 {line.text}
               </li>
             ))}
           </ol>
         )}
-      </section>
-
-      <section className="card">
-        <h2>Participants</h2>
-        <ul className="participants">
-          {Array.from({ length: MAX_PARTICIPANTS }, (_, i) => (
-            <li key={i} className="seat seat-empty">
-              Seat {i + 1} — open
-            </li>
-          ))}
-        </ul>
-        <p className="hint">Up to {MAX_PARTICIPANTS} people, English only.</p>
       </section>
     </main>
   );

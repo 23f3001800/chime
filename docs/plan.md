@@ -1,6 +1,8 @@
 # Plan: Agentic Voice Customer Support
 
-Status: **proposed** (19 Dec 2026). Technology trade-offs are in
+Status: **in progress** (19 Dec 2026). The voice pipeline and orchestrator
+run locally; see [decisions.md](decisions.md) for what changed after the AWS
+checks. Technology trade-offs are in
 [tech-stack.md](tech-stack.md). Decisions are recorded in
 [decisions.md](decisions.md).
 
@@ -13,12 +15,14 @@ already stream browser audio to Gemini Live and back.
 
 ## Where we are
 
-- Done: browser mic capture, the `/ws/voice` bridge to Gemini Live, captions,
-  interruptions (Steps 1–5).
-- AWS: CLI 2.44.5 installed in the project `.venv` (`uv run aws`). The selected
-  Region is ap-southeast-2. **The login has expired**, so run
-  `uv run aws login --profile chime` and check the plan with
-  `uv run aws freetier get-account-plan-state`.
+- Done (19 Dec): LiveKit voice worker (Gemini STT → LangGraph orchestrator →
+  Polly TTS), call-token API, new call UI with captions and the active
+  specialist, demo data and tools, text chat script, tests.
+- AWS FREE plan ($199.99 credits until 7 May 2027): Bedrock tokens/day = 0,
+  Transcribe blocked, Polly works. CLI 2.44.5 in `.venv` (`uv run aws`),
+  Region ap-southeast-2.
+- Earlier: browser mic capture and the `/ws/voice` Gemini Live bridge
+  (Steps 1–5), kept as a fallback.
 
 ## Target architecture (hybrid, option C)
 

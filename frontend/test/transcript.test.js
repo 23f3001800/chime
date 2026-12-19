@@ -1,24 +1,27 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { appendTranscript, closeTranscriptLines } from "../src/audio/useVoiceSession.js";
+import { upsertSegment } from "../src/call/transcript.js";
 
-test("caption pieces from the same speaker join into one line", () => {
-  let lines = appendTranscript([], "user", " Hello");
-  lines = appendTranscript(lines, "user", " there");
-  lines = appendTranscript(lines, "agent", "Hi!");
+test("agent pieces build up one segment", () => {
+  let s = upsertSegment([], { id: "a1", role: "agent", text: "Hi, ", final: false });
+  s = upsertSegment(s, { id: "a1", role: "agent", text: "Hi, how can I help?", final: true });
+  assert.deepEqual(s, [{ id: "a1", role: "agent", text: "Hi, how can I help?", final: true }]);
+});
+
+test("caller updates replace the segment text and keep order", () => {
+  let s = upsertSegment([], { id: "u1", role: "user", text: "where is", final: false });
+  s = upsertSegment(s, { id: "a1", role: "agent", text: "Sure.", final: true });
+  s = upsertSegment(s, { id: "u1", role: "user", text: "Where is my order?", final: true });
   assert.deepEqual(
-    lines.map((l) => [l.role, l.text]),
+    s.map((x) => [x.id, x.text]),
     [
-      ["user", "Hello there"],
-      ["agent", "Hi!"],
+      ["u1", "Where is my order?"],
+      ["a1", "Sure."],
     ],
   );
 });
 
-test("a finished turn starts a new line even for the same speaker", () => {
-  let lines = appendTranscript([], "agent", "One.");
-  lines = closeTranscriptLines(lines);
-  lines = appendTranscript(lines, "agent", "Two.");
-  assert.equal(lines.length, 2);
+test("empty new segments are ignored", () => {
+  assert.deepEqual(upsertSegment([], { id: "x", role: "user", text: "  ", final: false }), []);
 });

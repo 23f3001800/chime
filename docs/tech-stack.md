@@ -1,6 +1,9 @@
 # Technology choices and trade-offs
 
-Status: **proposed** (19 Dec 2026). Nothing here is built yet; coding starts
+Status: **partly superseded** (19 Dec 2026). The voice layer is now LiveKit +
+a LangGraph cascade (Gemini STT and LLM, Polly TTS); see the 19 Dec entries
+in [decisions.md](decisions.md). The Kafka, Kubernetes, data and compute
+sections still apply. Nothing here is built yet; coding starts
 once these choices are accepted. All AWS resources go in the project's selected
 Region, **ap-southeast-2 (Sydney)**. Prices are rough estimates from public list
 prices. Check the AWS and Google pricing pages before relying on them.

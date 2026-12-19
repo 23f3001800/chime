@@ -3,9 +3,13 @@ name = "chime"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
-    "boto3>=1.45.3",
+    "boto3>=1.42",
     "fastapi>=0.168.3",
     "google-genai>=3.12.0",
+    "langchain-google-genai>=4.6.0",
+    "langgraph>=1.3.5",
+    "livekit-agents[aws,google,langchain,silero,turn-detector]>=1.8",
+    "livekit-api>=1.1.1",
     "uvicorn>=0.58.0",
 ]
 

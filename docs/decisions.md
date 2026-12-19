@@ -35,3 +35,26 @@ The Gemini experiment proved the voice loop (Steps 1–5). The product becomes a
 - Group calls are dropped for 1:1 support, pending confirmation.
 
 See [plan.md](plan.md) and [tech-stack.md](tech-stack.md).
+
+## 2026-12-19: LiveKit + LangGraph cascade (accepted)
+
+AWS findings on the FREE plan in ap-southeast-2: Bedrock daily token quota is 0
+for every model (Nova and Claude); Amazon Transcribe is denied by the plan's
+service control policy; Nova Sonic isn't offered in Sydney; Amazon Polly works.
+The Region can't be changed (single selected Region per project).
+
+Decision:
+
+- Voice transport: LiveKit Agents (open source), a local server in dev mode
+  now; LiveKit Cloud or self-hosted on EC2 when deployed.
+- Pipeline: a cascade (STT → LangGraph → TTS), so the orchestrator is an
+  explicit, testable graph and the LLM can move to Bedrock later.
+- STT: Gemini (`gemini-3.5-transcribe-live`), because Transcribe is blocked.
+- LLM: Gemini Lite models. The full Flash models took 10–40 s per reply,
+  too slow for voice. Bedrock Nova Lite (on-demand in Sydney) replaces them in
+  `backend/app/agents/llm.py` once the quota is raised.
+- TTS: Amazon Polly neural in ap-southeast-2: the first AWS service in the app.
+- Only the specialist's words are spoken: the graph writes them to LangGraph's
+  custom stream and the voice adapter reads only that stream, so router
+  decisions and raw tool output are never read aloud.
+- AgentCore (Runtime, Memory) and DynamoDB come at deployment.

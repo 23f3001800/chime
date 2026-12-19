@@ -9,9 +9,9 @@
            the browser audio path without Gemini.
 """
 
-import asyncio
 import logging
 
+import anyio
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from backend.app.providers import gemini
@@ -84,20 +84,21 @@ async def voice_agent(websocket: WebSocket) -> None:
     try:
         async with open_live_session() as session:
             await websocket.send_json({"type": "ready"})
-            # Run both directions at once; when either ends (browser left,
-            # agent closed, or an error), stop the other.
-            tasks = {
-                asyncio.create_task(_browser_to_agent(websocket, session)),
-                asyncio.create_task(_agent_to_browser(websocket, session)),
-            }
-            done, pending = await asyncio.wait(
-                tasks, return_when=asyncio.FIRST_COMPLETED
-            )
-            for task in pending:
-                task.cancel()
-            await asyncio.gather(*pending, return_exceptions=True)
-            for task in done:
-                task.result()  # re-raise a real error from either side
+            # Run both directions at once in one task group (structured
+            # concurrency): when either side ends (browser left, agent
+            # closed), cancel the other; if this handler is cancelled, both
+            # children are cancelled with it. Nothing can be left running.
+            async with anyio.create_task_group() as group:
+
+                async def run_until_done(direction) -> None:
+                    try:
+                        await direction(websocket, session)
+                    except WebSocketDisconnect:
+                        pass  # the browser left: a normal end of call
+                    group.cancel_scope.cancel()
+
+                group.start_soon(run_until_done, _browser_to_agent)
+                group.start_soon(run_until_done, _agent_to_browser)
     except WebSocketDisconnect:
         return
     except Exception:
