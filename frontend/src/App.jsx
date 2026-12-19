@@ -31,7 +31,7 @@ function useBackendHealth() {
 
 export default function App() {
   const health = useBackendHealth();
-  const { status, error, stats, start, stop } = useVoiceSession();
+  const { status, error, stats, transcript, start, stop } = useVoiceSession();
 
   const isLive = status === "live" || status === "connecting";
 
@@ -78,7 +78,7 @@ export default function App() {
             <dd>{stats.framesSent}</dd>
           </div>
           <div>
-            <dt>Echoed back</dt>
+            <dt>Agent audio</dt>
             <dd>{stats.framesReceived}</dd>
           </div>
           <div>
@@ -88,9 +88,25 @@ export default function App() {
         </dl>
 
         <p className="hint">
-          Step 4 echo test: you should hear yourself back. Use headphones, so the
-          sound doesn’t loop.
+          Say hello and Chime will answer. You can talk over it to interrupt. Use
+          headphones, so it doesn’t hear itself.
         </p>
+      </section>
+
+      <section className="card">
+        <h2>Live captions</h2>
+        {transcript.length === 0 ? (
+          <p className="hint">Captions appear here once the conversation starts.</p>
+        ) : (
+          <ol className="transcript">
+            {transcript.map((line, i) => (
+              <li key={i} className={`line line-${line.role}`}>
+                <span className="speaker">{line.role === "agent" ? "Chime" : "You"}</span>
+                {line.text}
+              </li>
+            ))}
+          </ol>
+        )}
       </section>
 
       <section className="card">

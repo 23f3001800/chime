@@ -63,8 +63,13 @@ Run the backend locally with:
 uv run --env-file .env uvicorn backend.app.main:app --reload
 ```
 
-The backend exposes `/health` and a `/ws/voice` WebSocket that echoes binary
-16 kHz PCM16 audio frames (the browser audio path, before Gemini is connected).
+The backend exposes `/health` and two WebSockets:
+
+- `/ws/voice` bridges the browser to a Gemini Live session. The browser sends
+  16 kHz PCM16 mic audio; the server sends back 24 kHz PCM16 agent audio plus
+  JSON events (`ready`, `transcript`, `interrupted`, `turn_complete`, `error`).
+- `/ws/echo` sends audio frames straight back, for testing the audio path
+  without Gemini.
 
 Try the Gemini Live API from the command line; it saves the spoken reply as a
 WAV file:
@@ -83,8 +88,8 @@ npm run dev      # http://localhost:5173 — proxies /ws and /health to :8000
 npm test         # audio unit tests (Node's built-in test runner)
 ```
 
-Step 4 is an echo test: press **Start conversation** and you should hear
-yourself back. Use headphones, and Chrome or Edge (Firefox can't capture at
+Press **Start conversation** and talk: Chime answers out loud and shows live
+captions. Talk over it to interrupt. Use headphones, and Chrome or Edge (Firefox can't capture at
 16 kHz without manual resampling).
 
 ## Development checks

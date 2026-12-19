@@ -5,6 +5,7 @@ from google.genai import types
 
 from backend.app.providers import gemini
 from backend.app.providers.gemini import create_client
+from backend.app.voice.events import AgentAudio, Interrupted, Transcript, TurnComplete
 
 
 def test_create_client_requires_gemini_api_key(monkeypatch):
@@ -77,3 +78,75 @@ def test_speak_reply_yields_audio_until_turn_complete(monkeypatch):
     assert asyncio.run(collect()) == [b"ab", b"cd"]
     assert connect.model == "m"
     assert session.sent[0]["turn_complete"] is True
+
+
+def _content_message(**content) -> types.LiveServerMessage:
+    return types.LiveServerMessage(server_content=types.LiveServerContent(**content))
+
+
+def test_events_from_message_maps_gemini_content_to_chime_events():
+    message = _content_message(
+        input_transcription=types.Transcription(text="hi there"),
+        output_transcription=types.Transcription(text="Hello"),
+        model_turn=types.Content(
+            role="model",
+            parts=[
+                types.Part(inline_data=types.Blob(data=b"pcm", mime_type="audio/pcm"))
+            ],
+        ),
+        interrupted=True,
+        turn_complete=True,
+    )
+    assert gemini.events_from_message(message) == [
+        Transcript("user", "hi there"),
+        Transcript("agent", "Hello"),
+        AgentAudio(b"pcm"),
+        Interrupted(),
+        TurnComplete(),
+    ]
+
+
+def test_events_from_message_ignores_non_content_messages():
+    assert gemini.events_from_message(types.LiveServerMessage()) == []
+
+
+class _MultiTurnSession:
+    """receive() ends after each turn, like the real SDK; then closes."""
+
+    def __init__(self, turns):
+        self.turns = list(turns)
+        self.sent = []
+
+    async def receive(self):
+        if self.turns:
+            for message in self.turns.pop(0):
+                yield message
+
+    async def send_realtime_input(self, **kwargs):
+        self.sent.append(kwargs)
+
+
+def test_live_session_keeps_receiving_across_turns_until_closed():
+    done = _content_message(turn_complete=True)
+    raw = _MultiTurnSession(
+        [[_audio_message(b"a"), done], [_audio_message(b"b"), done]]
+    )
+    session = gemini.GeminiLiveSession(raw)
+
+    async def collect():
+        return [event async for event in session.events()]
+
+    assert asyncio.run(collect()) == [
+        AgentAudio(b"a"),
+        TurnComplete(),
+        AgentAudio(b"b"),
+        TurnComplete(),
+    ]
+
+
+def test_live_session_sends_audio_with_16k_mime_type():
+    raw = _MultiTurnSession([])
+    asyncio.run(gemini.GeminiLiveSession(raw).send_audio(b"\x00\x00"))
+    blob = raw.sent[0]["audio"]
+    assert blob.data == b"\x00\x00"
+    assert blob.mime_type == "audio/pcm;rate=16000"
